@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block titulo %}Registro de cambios · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Registro de cambios</h1>
+  <p class="suave">Consulta de solo lectura. El registro es inmutable: no admite modificar ni borrar eventos. {{ pagina.paginator.count }} eventos.</p>
+  <form method="get" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
+    <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ filtros.desde }}"></div>
+    <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ filtros.hasta }}"></div>
+    <div><label for="usuario">Usuario</label><input id="usuario" name="usuario" value="{{ filtros.usuario }}"></div>
+    <div><label for="accion">Acción</label><input id="accion" name="accion" value="{{ filtros.accion }}" placeholder="ej. login"></div>
+    <div><label for="categoria">Categoría</label><select id="categoria" name="categoria"><option value="">Todas</option>
+      {% for valor, nombre in categorias %}<option value="{{ valor }}" {% if filtros.categoria == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+    <div><button class="btn">Filtrar</button></div>
+  </form>
+</section>
+<section class="tarjeta" style="padding:0"><div style="overflow-x:auto"><table>
+  <thead><tr><th>FECHA Y HORA</th><th>USUARIO</th><th>CATEGORÍA</th><th>ACCIÓN</th><th>IP</th><th>DETALLE</th></tr></thead>
+  <tbody>
+  {% for r in pagina %}
+    <tr><td style="white-space:nowrap">{{ r.fecha_hora|date:"d-m-Y H:i:s" }}</td><td>{{ r.usuario_texto|default:"—" }}</td>
+      <td>{{ r.get_categoria_display }}</td><td><code>{{ r.accion }}</code></td><td>{{ r.ip|default:"—" }}</td>
+      <td style="font-size:12px;color:#5d6b82;word-break:break-all">{{ r.resumen }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="suave">No hay eventos para los filtros elegidos.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% if pagina.has_other_pages %}<p class="suave">
+  {% if pagina.has_previous %}<a href="?{{ qs_filtros }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?{{ qs_filtros }}&page={{ pagina.next_page_number }}">Siguiente →</a>{% endif %}</p>{% endif %}
+{% endblock %}

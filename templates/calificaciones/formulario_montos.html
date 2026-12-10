@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Nueva calificación por montos · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Nueva calificación por montos</h1>
+  <p class="suave">Ingrese los montos y el sistema calcula cada factor como <b>monto ÷ monto del dividendo</b>, truncado a 8 decimales. La suma de los factores 8 al 19 no puede superar 1.</p>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors }}</p>{% endif %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
+      {% for campo in form.campos_base %}
+        <div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
+      {% endfor %}
+      <div><label for="{{ form.campo_dividendo.id_for_label }}">{{ form.campo_dividendo.label }}</label>{{ form.campo_dividendo }}
+        {% for e in form.campo_dividendo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
+    </div>
+    <h2 style="font-size:16px;margin:22px 0 0">Montos 8 al 19 <span class="suave">(su suma no puede superar el monto del dividendo)</span></h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px">
+      {% for campo in form.grupo_suma %}<div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>{% endfor %}
+    </div>
+    <h2 style="font-size:16px;margin:22px 0 0">Montos 20 al 37</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px">
+      {% for campo in form.grupo_otros %}<div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>{% endfor %}
+    </div>
+    <button class="btn">Calcular y guardar</button> <a href="{% url 'calificaciones_lista' %}" style="margin-left:12px">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block titulo %}Origen de datos · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Origen de datos: Corredor y Bolsa</h1>
+  {% if modo_analista %}
+    <p class="suave">Registros de la base Bolsa que tienen una versión propia en alguna corredora. Por aislamiento solo se informa cuántas, no sus valores.</p>
+  {% else %}
+    <p class="suave">Comparación lado a lado cuando existe la calificación del Corredor y la de Bolsa para el mismo instrumento, ejercicio y secuencia. <b>Prevalece la del Corredor</b>; la de Bolsa es solo referencia.</p>
+  {% endif %}
+</section>
+{% if modo_analista %}
+<section class="tarjeta" style="padding:0"><div style="overflow-x:auto"><table>
+  <thead><tr><th>EJERCICIO</th><th>INSTRUMENTO</th><th>SECUENCIA</th><th>FACTOR 8 (BOLSA)</th><th>SUMA 8–19 (BOLSA)</th><th>CORREDORAS CON VERSIÓN PROPIA</th></tr></thead>
+  <tbody>
+  {% for b in pagina %}
+    <tr><td>{{ b.ejercicio }}</td><td><b>{{ b.instrumento.nemotecnico }}</b></td><td>{{ b.secuencia }}</td>
+      <td style="text-align:right">{{ b.factor_08 }}</td><td style="text-align:right">{{ b.suma_8_19 }}</td><td>{{ b.n_locales }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="suave">Ninguna corredora tiene versiones propias de registros de Bolsa.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% else %}
+  {% for f in filas %}
+  <section class="tarjeta">
+    <h2 style="font-size:16px;margin:0">{{ f.local.instrumento.nemotecnico }} · ejercicio {{ f.local.ejercicio }} · secuencia {{ f.local.secuencia }}
+      {% if f.local.corredor %}<span class="suave"> · {{ f.local.corredor.nombre }}</span>{% endif %}</h2>
+    {% if f.diferencias %}
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>FACTOR</th><th>CORREDOR (prevalece)</th><th>BOLSA (referencia)</th></tr></thead>
+      <tbody>
+        {% for numero, valor_local, valor_bolsa in f.diferencias %}
+        <tr><td>Factor {{ numero }}</td><td style="text-align:right"><b>{{ valor_local }}</b></td><td style="text-align:right">{{ valor_bolsa }}</td></tr>
+        {% endfor %}
+        <tr><td>Suma 8–19</td><td style="text-align:right"><b>{{ f.local.suma_8_19 }}</b></td><td style="text-align:right">{{ f.bolsa.suma_8_19 }}</td></tr>
+      </tbody>
+    </table></div>
+    {% else %}<p class="suave">Sin diferencias entre Corredor y Bolsa.</p>{% endif %}
+  </section>
+  {% empty %}
+  <section class="tarjeta"><p class="suave">No hay calificaciones propias que también existan en Bolsa.</p></section>
+  {% endfor %}
+{% endif %}
+{% if pagina.has_other_pages %}<p class="suave">
+  {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente →</a>{% endif %}</p>{% endif %}
+{% endblock %}

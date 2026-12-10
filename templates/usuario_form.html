@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block titulo %}Nuevo usuario · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha" style="max-width:560px">
+  <h1>Nuevo usuario</h1>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors }}</p>{% endif %}
+    {% for campo in form %}
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% if campo.help_text %}<span class="suave">{{ campo.help_text }}</span>{% endif %}
+      {% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    {% endfor %}
+    <button class="btn">Crear usuario</button>
+    <a href="{% url 'usuarios_lista' %}" style="margin-left:12px">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

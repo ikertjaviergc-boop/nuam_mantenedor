@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block titulo %}Carga {{ documento.nombre_archivo }} · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>{{ documento.nombre_archivo }}</h1>
+  <p class="suave">{{ documento.get_modo_display }} · {{ documento.creado_en|date:"d-m-Y H:i" }} · subido por {{ documento.usuario.get_username }}
+    · SHA-256 <code>{{ documento.hash_sha256|slice:":16" }}…</code> · {{ documento.tamano_bytes }} bytes</p>
+  <p><b>Estado:</b> {{ datos.estado|capfirst }}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
+    <div class="tarjeta" style="margin:0"><span class="suave">Filas leídas</span><h2 style="margin:4px 0">{{ datos.total_filas }}</h2></div>
+    <div class="tarjeta" style="margin:0"><span class="suave">Filas válidas</span><h2 style="margin:4px 0;color:#1a7a3c">{{ datos.filas_validas }}</h2></div>
+    <div class="tarjeta" style="margin:0"><span class="suave">Filas con error</span><h2 style="margin:4px 0;color:#9b1c1c">{{ datos.filas_con_error }}</h2></div>
+    <div class="tarjeta" style="margin:0"><span class="suave">Se crearían</span><h2 style="margin:4px 0">{{ datos.nuevas }}</h2></div>
+    <div class="tarjeta" style="margin:0"><span class="suave">Se actualizarían</span><h2 style="margin:4px 0">{{ datos.actualizadas }}</h2></div>
+  </div>
+  {% if datos.estado == 'confirmado' %}
+    <p class="ok">Carga aplicada por {{ datos.confirmado_por }}: {{ datos.creadas }} creadas y {{ datos.actualizadas }} actualizadas.</p>
+  {% elif puede_confirmar %}
+    <form method="post" action="{% url 'cargas_confirmar' documento.pk %}">{% csrf_token %}
+      <button class="btn">Confirmar carga</button> <a href="{% url 'cargas_lista' %}" style="margin-left:12px">Cancelar</a>
+    </form>
+  {% else %}
+    <p class="error">No se puede confirmar: corrija el archivo y vuelva a subirlo. {% if datos.total_filas == 0 %}El archivo no tiene filas de datos.{% endif %}</p>
+    <a href="{% url 'cargas_lista' %}">← Volver</a>
+  {% endif %}
+</section>
+{% if datos.errores %}
+<section class="tarjeta" style="padding:0">
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>FILA</th><th>COLUMNA</th><th>ERROR</th></tr></thead>
+    <tbody>{% for e in datos.errores %}<tr><td>{{ e.linea }}</td><td><code>{{ e.columna }}</code></td><td>{{ e.mensaje }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if hay_mas_errores %}<p class="suave" style="padding:0 12px">Se muestran los primeros {{ datos.errores|length }} de {{ datos.errores_total }} errores.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Bienvenido, {{ user.get_full_name|default:user.get_username }}</h1>
+  <p class="suave">
+    Rol: <b>{{ user.get_rol_display }}</b>{% if user.corredor %} · Corredora: {{ user.corredor.nombre }}{% endif %}
+    · La sesión se bloquea tras {{ inactividad_minutos }} min sin actividad.
+  </p>
+  {% if puede_usuarios %}<p><a href="{% url 'usuarios_lista' %}">Administrar usuarios y roles →</a></p>{% endif %}
+</section>
+<section class="tarjeta">
+  <h2 style="font-size:16px;margin:0 0 8px">Permisos de su rol</h2>
+  <ul class="perm">{% for p in permisos %}<li>{{ p }}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

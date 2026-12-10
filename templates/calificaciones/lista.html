@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block titulo %}Calificaciones · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div><h1>Calificaciones tributarias</h1><span class="suave">{{ pagina.paginator.count }} calificaciones encontradas</span></div>
+    {% if puede_crear %}<span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="text-decoration:none" href="{% url 'calificaciones_crear' %}">+ Nueva calificación</a>
+      <a class="btn" style="text-decoration:none;background:#fff;color:#0b2545;border:1px solid #0b2545" href="{% url 'calificaciones_crear_montos' %}">+ Nueva por montos</a></span>{% endif %}
+  </div>
+  <form method="get" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:12px">
+    <div><label for="q">Instrumento</label><input id="q" name="q" value="{{ filtros.q }}" placeholder="Nemotécnico"></div>
+    <div><label for="mercado">Mercado</label>
+      <select id="mercado" name="mercado"><option value="">Todos</option>
+        {% for valor, nombre in mercados %}<option value="{{ valor }}" {% if filtros.mercado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+    <div><label for="origen">Origen</label>
+      <select id="origen" name="origen"><option value="">Todos</option>
+        {% for valor, nombre in origenes %}<option value="{{ valor }}" {% if filtros.origen == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+    <div><label for="ejercicio">Ejercicio</label><input id="ejercicio" name="ejercicio" value="{{ filtros.ejercicio }}" inputmode="numeric" maxlength="4"></div>
+    <div style="display:flex;gap:8px"><button class="btn">Buscar</button><a class="btn sec" style="text-decoration:none;margin-top:18px;padding:11px 14px" href="{% url 'calificaciones_lista' %}">Limpiar</a></div>
+  </form>
+</section>
+<section class="tarjeta" style="padding:0">
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>EJERCICIO</th><th>INSTRUMENTO</th><th>FECHA DE PAGO</th><th>DESCRIPCIÓN</th><th>SECUENCIA</th><th>ISFUT</th><th>ORIGEN</th><th>FUENTE</th><th>F. ACTUALIZACIÓN</th><th>FACTOR 8</th><th>SUMA 8–19</th><th></th></tr></thead>
+    <tbody>
+    {% for c in pagina %}
+      <tr>
+        <td>{{ c.ejercicio }}</td>
+        <td><b>{{ c.instrumento.nemotecnico }}</b>{% if not c.instrumento.inscrito %}<br><small style="color:#b26a00">No inscrito</small>{% endif %}</td>
+        <td>{{ c.fecha_pago|date:"d-m-Y" }}</td>
+        <td>{{ c.descripcion }}</td>
+        <td>{{ c.secuencia }}</td>
+        <td>{% if c.isfut %}Sí{% else %}No{% endif %}</td>
+        <td>{{ c.get_origen_display }}{% if c.corredor %}<br><small class="suave">{{ c.corredor.nombre }}</small>{% endif %}</td>
+        <td>{{ c.get_fuente_display }}</td>
+        <td>{{ c.fecha_actualizacion|date:"d-m-Y H:i" }}</td>
+        <td style="text-align:right">{{ c.factor_08 }}</td>
+        <td style="text-align:right">{{ c.suma_8_19 }}</td>
+        <td style="white-space:nowrap">{% if c.editable %}<a href="{% url 'calificaciones_editar' c.pk %}">Editar</a> · <a href="{% url 'calificaciones_eliminar' c.pk %}">Eliminar</a>{% else %}<span class="suave">Solo lectura</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="12" class="suave">No hay calificaciones para los filtros elegidos.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if pagina.has_other_pages %}
+<p class="suave">
+  {% if pagina.has_previous %}<a href="?{{ qs_filtros }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?{{ qs_filtros }}&page={{ pagina.next_page_number }}">Siguiente →</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

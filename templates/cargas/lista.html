@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block titulo %}Cargas masivas · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Carga masiva de calificaciones</h1>
+  <p class="suave">Suba un archivo CSV (máx. {{ max_mb }} MB). Primero se previsualiza: si alguna fila tiene errores no se guarda nada.</p>
+  <form method="post" action="{% url 'cargas_subir' %}" enctype="multipart/form-data">{% csrf_token %}
+    <label for="modo">Tipo de carga</label>
+    <select id="modo" name="modo">
+      {% for valor, nombre in modos %}<option value="{{ valor }}">{{ nombre }}</option>{% endfor %}
+    </select>
+    <label for="archivo">Archivo CSV</label>
+    <input id="archivo" name="archivo" type="file" accept=".csv,text/csv" required>
+    <button class="btn">Subir y previsualizar</button>
+  </form>
+  <details style="margin-top:16px"><summary>Formato del archivo</summary>
+    <p class="suave">Obligatorias: <code>nemotecnico</code>, <code>ejercicio</code>, <code>secuencia</code>. Opcionales: <code>fecha_pago</code> (AAAA-MM-DD o DD-MM-AAAA), <code>descripcion</code>, <code>isfut</code> (Sí/No).<br>
+    Tipo «Factores»: columnas <code>factor_08</code> … <code>factor_37</code> (0 a 1, máx. 8 decimales; la suma de 08 a 19 no puede superar 1).<br>
+    Tipo «Montos»: <code>monto_dividendo</code> (mayor que 0) y <code>monto_08</code> … <code>monto_37</code>; los factores se calculan como monto ÷ dividendo, truncado a 8 decimales.<br>
+    Si la calificación ya existe (mismo instrumento, ejercicio y secuencia) se actualiza; si no, se crea. Si faltan fecha o descripción en una nueva, se usan la fecha de hoy y «Carga masiva». El instrumento debe estar registrado.</p>
+  </details>
+</section>
+<section class="tarjeta" style="padding:0">
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>FECHA</th><th>ARCHIVO</th><th>TIPO</th><th>FILAS</th><th>ERRORES</th><th>ESTADO</th><th>USUARIO</th><th></th></tr></thead>
+    <tbody>
+    {% for d in documentos %}
+      <tr>
+        <td>{{ d.creado_en|date:"d-m-Y H:i" }}</td><td>{{ d.nombre_archivo }}</td><td>{{ d.get_modo_display }}</td>
+        <td>{{ d.resumen_json.total_filas }}</td><td>{{ d.resumen_json.errores_total }}</td>
+        <td>{{ d.resumen_json.estado|capfirst }}</td><td>{{ d.usuario.get_username }}</td>
+        <td><a href="{% url 'cargas_detalle' d.pk %}">Ver</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="8" class="suave">Aún no hay cargas.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block titulo %}Eliminar calificación · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Eliminar calificación</h1>
+  <p>¿Eliminar <b>{{ calificacion.instrumento.nemotecnico }}</b>, ejercicio {{ calificacion.ejercicio }}, secuencia {{ calificacion.secuencia }}?</p>
+  <p class="suave">La acción queda registrada en la auditoría con los valores previos.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn" style="background:var(--red)">Sí, eliminar</button>
+    <a href="{% url 'calificaciones_lista' %}" style="margin-left:12px">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

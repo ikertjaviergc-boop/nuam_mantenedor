@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}NUAM · Mantenedor de Calificaciones Tributarias{% endblock %}</title>
+<style>
+:root{--navy:#0b2545;--red:#d00000;--bg:#f4f6fa;--line:#dfe4ec;--txt:#14213d;--mute:#5d6b82}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+header{background:#fff;border-top:4px solid var(--red);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px;flex-wrap:wrap}
+.logo{font-weight:800;color:var(--red);font-size:22px;letter-spacing:-1px}
+header .quien{margin-left:auto;color:var(--mute);font-size:13px;display:flex;gap:14px;align-items:center}
+main{max-width:1000px;margin:28px auto;padding:0 20px}
+.tarjeta{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;margin-bottom:18px}
+.estrecha{max-width:440px;margin:40px auto}
+h1{font-size:26px;font-weight:500;margin:0 0 6px}
+.suave{color:var(--mute);font-size:13px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+input[type=checkbox]{width:auto}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;margin-top:18px}
+.btn.sec{background:#fff;color:var(--txt);border:1px solid var(--line);font-weight:600;margin:0;padding:6px 10px;font-size:13px}
+.error{background:#fdecec;color:#9b1c1c;border:1px solid #f5c2c2;border-radius:8px;padding:10px 12px}
+.ok{background:#e6f6ec;color:#1a7a3c;border:1px solid #bfe5cc;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.aviso{background:#fff7e0;border:1px solid #f0dca0;border-radius:8px;padding:12px;margin:14px 0}
+code{background:#eef2f8;padding:2px 6px;border-radius:4px;word-break:break-all}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-align:left;background:var(--bg);padding:10px;color:var(--mute)}
+td{padding:10px;border-top:1px solid var(--line)}
+ul.perm{columns:2;color:var(--mute);font-size:13px}
+a{color:#1d5fd1}
+</style>
+</head>
+<body>
+{% if user.is_authenticated %}
+<header>
+  <span class="logo">nuam</span>
+  <a href="{% url 'inicio' %}">Inicio</a>
+  {% if user.rol != 'admin' %}<a href="{% url 'calificaciones_lista' %}">Calificaciones</a>
+    <a href="{% url 'historico' %}">Histórico</a>
+    <a href="{% url 'comparador' %}">Origen de datos</a>{% endif %}
+  {% if user.rol == 'corredor' or user.rol == 'analista' %}<a href="{% url 'cargas_lista' %}">Cargas</a>
+    <a href="{% url 'instrumentos_lista' %}">Instrumentos</a>{% endif %}
+  {% if user.rol == 'supervisor' or user.rol == 'admin' %}<a href="{% url 'registro_cambios' %}">Registro de cambios</a>{% endif %}
+  {% if user.rol == 'admin' %}<a href="{% url 'usuarios_lista' %}">Usuarios</a>{% endif %}
+  <span class="quien">
+    {{ user.get_username }} · {{ user.get_rol_display }}
+    <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="btn sec">Salir</button></form>
+  </span>
+</header>
+{% endif %}
+<main>
+  {% for m in messages %}<p class="{% if m.tags == 'error' %}error{% else %}ok{% endif %}">{{ m }}</p>{% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+{% if user.is_authenticated %}
+<script nonce="{{ request.csp_nonce }}">
+/* Bloqueo por inactividad: el servidor es quien decide; esto solo avisa actividad y fuerza la revisión. */
+(function () {
+  var LIMITE = {{ inactividad_ms }};
+  var ultimoPing = 0, temporizador;
+  function reiniciar() {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { window.location.href = "{% url 'inicio' %}"; }, LIMITE);
+    var ahora = Date.now();
+    if (ahora - ultimoPing > 60000) {
+      ultimoPing = ahora;
+      fetch("{% url 'actividad' %}", {method: "POST", headers: {"X-CSRFToken": "{{ csrf_token }}"}, credentials: "same-origin"});
+    }
+  }
+  ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(function (e) {
+    document.addEventListener(e, reiniciar, {passive: true});
+  });
+  reiniciar();
+})();
+</script>
+{% endif %}
+</body>
+</html>

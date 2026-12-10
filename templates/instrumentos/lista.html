@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Instrumentos · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div><h1>Instrumentos</h1><span class="suave">{{ pagina.paginator.count }} instrumentos. Los registrados por un corredor quedan «No inscritos» hasta que el Analista los inscriba.</span></div>
+    <a class="btn" style="text-decoration:none" href="{% url 'instrumento_crear' %}">+ Registrar instrumento</a>
+  </div>
+  <form method="get" style="display:flex;gap:10px;align-items:end;margin-top:12px">
+    <div style="flex:1"><label for="q">Buscar</label><input id="q" name="q" value="{{ q }}" placeholder="Nemotécnico o nombre"></div>
+    <button class="btn">Buscar</button>
+  </form>
+</section>
+<section class="tarjeta" style="padding:0"><div style="overflow-x:auto"><table>
+  <thead><tr><th>NEMOTÉCNICO</th><th>NOMBRE</th><th>MERCADO</th><th>ESTADO</th><th></th></tr></thead>
+  <tbody>
+  {% for i in pagina %}
+    <tr><td><b>{{ i.nemotecnico }}</b></td><td>{{ i.nombre|default:"—" }}</td><td>{{ i.get_mercado_display }}</td>
+      <td>{% if i.inscrito %}Inscrito{% else %}<span style="color:#b26a00">No inscrito</span>{% endif %}</td>
+      <td>{% if puede_gestionar %}<a href="{% url 'instrumento_editar' i.pk %}">Editar</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="suave">No hay instrumentos para la búsqueda.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% if pagina.has_other_pages %}<p class="suave">
+  {% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?q={{ q|urlencode }}&page={{ pagina.next_page_number }}">Siguiente →</a>{% endif %}</p>{% endif %}
+{% endblock %}

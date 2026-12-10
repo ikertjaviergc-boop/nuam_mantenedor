@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block titulo %}Configurar verificación en dos pasos · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Active su verificación en dos pasos</h1>
+  <p class="suave">Es obligatoria para todos los roles. Se hace una sola vez.</p>
+  <ol>
+    <li>Abra su app autenticadora (Google Authenticator, Microsoft Authenticator o Authy).</li>
+    <li>Elija «Ingresar clave de configuración» y escriba esta clave:</li>
+  </ol>
+  <p><code>{{ secreto }}</code></p>
+  <p class="suave">Tipo de clave: basada en tiempo · URI de configuración: <code>{{ uri }}</code></p>
+  <ol start="3"><li>Escriba aquí el código de 6 dígitos que muestra la app.</li></ol>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label for="codigo">Código</label>
+    <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus>
+    <button class="btn">Activar y entrar</button>
+  </form>
+</section>
+{% endblock %}

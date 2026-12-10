@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block titulo %}Sin permiso · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Sin permiso (403)</h1>
+  <p>Su rol no tiene autorización para esta acción. El intento quedó registrado.</p>
+  <p><a href="{% url 'inicio' %}">Volver al inicio</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block titulo %}Usuarios · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h1>Usuarios y roles</h1>
+    <a href="{% url 'usuario_crear' %}">+ Nuevo usuario</a>
+  </div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>USUARIO</th><th>ROL</th><th>CORREDORA</th><th>2FA</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+      <tr>
+        <td>{{ u.username }}<br><span class="suave">{{ u.email }}</span></td>
+        <td>{{ u.get_rol_display }}</td>
+        <td>{{ u.corredor.nombre|default:"—" }}</td>
+        <td>{% if u.totp_confirmado %}Activa{% else %}Pendiente{% endif %}</td>
+        <td>{% if u.is_active %}Activo{% else %}Inactivo{% endif %}</td>
+        <td style="display:flex;gap:6px">
+          <form method="post" action="{% url 'usuario_estado' u.pk %}">{% csrf_token %}<button class="btn sec">{% if u.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+          <form method="post" action="{% url 'usuario_reset_2fa' u.pk %}">{% csrf_token %}<button class="btn sec">Restablecer 2FA</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

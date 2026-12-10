@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block titulo %}Ingresar · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Ingreso al Mantenedor</h1>
+  <p class="suave">Paso 1 de 2 · Usuario y contraseña</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label for="username">Usuario</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn">Continuar</button>
+  </form>
+  <p class="suave">Tras {{ max_intentos }} intentos fallidos se bloquea este equipo (no la cuenta).</p>
+</section>
+{% endblock %}

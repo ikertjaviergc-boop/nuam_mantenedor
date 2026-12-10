@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block titulo %}Equipo bloqueado · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Equipo bloqueado</h1>
+  <p>
+    {% if terminal.motivo == 'inactividad' %}Se superaron {{ inactividad_minutos }} minutos de inactividad.
+    {% else %}Se superaron {{ max_intentos }} intentos fallidos de ingreso.{% endif %}
+    La cuenta de la persona <b>no</b> está bloqueada: puede trabajar desde otro equipo.
+  </p>
+  <p class="aviso">Para reactivar este equipo debe presentarse <b>{{ requisito }}</b> e ingresar sus credenciales y su código de dos pasos aquí.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label for="username">Usuario de quien autoriza</label>
+    <input id="username" name="username" autocomplete="off" required>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="off" required>
+    <label for="codigo">Código de dos pasos</label>
+    <input id="codigo" name="codigo" inputmode="numeric" autocomplete="off" maxlength="7" required>
+    <button class="btn">Reactivar equipo</button>
+  </form>
+</section>
+{% endblock %}

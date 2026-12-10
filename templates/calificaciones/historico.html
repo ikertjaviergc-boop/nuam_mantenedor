@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block titulo %}Consulta histórica · NUAM{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Consulta histórica</h1>
+  <p class="suave">Ejercicios almacenados, en solo lectura. Puede extraer la declaración del ejercicio en CSV (mismo formato de la carga masiva).</p>
+  {% if ejercicios %}
+  <form method="get" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+    <div><label for="ejercicio">Ejercicio</label>
+      <select id="ejercicio" name="ejercicio">{% for e in ejercicios %}<option value="{{ e }}" {% if e == elegido %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+    <button class="btn">Consultar</button>
+    <a class="btn" style="text-decoration:none;background:#fff;color:#0b2545;border:1px solid #0b2545" href="{% url 'historico_exportar' %}?ejercicio={{ elegido }}">Extraer declaración (CSV)</a>
+  </form>
+  {% else %}<p class="suave">Aún no hay ejercicios con calificaciones.</p>{% endif %}
+</section>
+{% if ejercicios %}
+<section class="tarjeta" style="padding:0"><div style="overflow-x:auto"><table>
+  <thead><tr><th>INSTRUMENTO</th><th>SECUENCIA</th><th>FECHA DE PAGO</th><th>DESCRIPCIÓN</th><th>ISFUT</th><th>ORIGEN</th><th>FACTOR 8</th><th>SUMA 8–19</th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+    <tr><td><b>{{ c.instrumento.nemotecnico }}</b>{% if not c.instrumento.inscrito %}<br><small style="color:#b26a00">No inscrito</small>{% endif %}</td>
+      <td>{{ c.secuencia }}</td><td>{{ c.fecha_pago|date:"d-m-Y" }}</td><td>{{ c.descripcion }}</td><td>{% if c.isfut %}Sí{% else %}No{% endif %}</td>
+      <td>{{ c.get_origen_display }}{% if c.corredor %}<br><small class="suave">{{ c.corredor.nombre }}</small>{% endif %}</td>
+      <td style="text-align:right">{{ c.factor_08 }}</td><td style="text-align:right">{{ c.suma_8_19 }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="suave">No hay calificaciones en este ejercicio.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% if pagina.has_other_pages %}<p class="suave">
+  {% if pagina.has_previous %}<a href="?ejercicio={{ elegido }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?ejercicio={{ elegido }}&page={{ pagina.next_page_number }}">Siguiente →</a>{% endif %}</p>{% endif %}
+{% endif %}
+{% endblock %}

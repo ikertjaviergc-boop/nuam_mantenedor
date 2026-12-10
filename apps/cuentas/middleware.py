@@ -1,0 +1,93 @@
+import secrets
+import time
+import uuid
+
+from django.conf import settings
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+from django.urls import reverse
+
+from apps.auditoria.servicios import registrar
+from seguridad import politica
+
+from .models import Terminal
+
+SALT_TERMINAL = 'nuam.terminal'
+CINCO_ANIOS = 60 * 60 * 24 * 365 * 5
+
+
+class TerminalMiddleware:
+    """Identifica el equipo con una cookie firmada y bloquea el acceso si está bloqueado."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == '/salud/':                      # el chequeo de salud no crea equipos
+            return self.get_response(request)
+        terminal, es_nuevo = self._obtener(request)
+        request.terminal = terminal
+
+        if terminal.bloqueado and request.path != reverse('bloqueado'):
+            if request.user.is_authenticated:
+                logout(request)
+            response = redirect('bloqueado')
+        else:
+            response = self.get_response(request)
+
+        if es_nuevo:
+            response.set_signed_cookie(
+                settings.TERMINAL_COOKIE, str(terminal.id), salt=SALT_TERMINAL,
+                max_age=CINCO_ANIOS, httponly=True, samesite='Strict',
+                secure=settings.SESSION_COOKIE_SECURE,
+            )
+        return response
+
+    @staticmethod
+    def _obtener(request):
+        valor = request.get_signed_cookie(settings.TERMINAL_COOKIE, default=None, salt=SALT_TERMINAL)
+        if valor:
+            try:
+                terminal, _ = Terminal.objects.get_or_create(id=uuid.UUID(valor))
+                return terminal, False
+            except ValueError:
+                pass
+        return Terminal.objects.create(), True
+
+
+class InactividadMiddleware:
+    """Tras INACTIVIDAD_SEGUNDOS sin actividad bloquea el equipo (no la cuenta)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            ahora = time.time()
+            ultima = request.session.get('ultima_actividad')
+            if ultima is not None and ahora - ultima > politica.INACTIVIDAD_SEGUNDOS:
+                usuario = request.user
+                request.terminal.bloquear(Terminal.Motivo.INACTIVIDAD, usuario)
+                registrar(request, 'terminal_bloqueado_inactividad', usuario=usuario,
+                          detalle={'segundos_inactivo': int(ahora - ultima)})
+                logout(request)
+                return redirect('bloqueado')
+            request.session['ultima_actividad'] = ahora
+        return self.get_response(request)
+
+
+class CabecerasSeguridadMiddleware:
+    """Content-Security-Policy con nonce por solicitud y cabeceras de endurecimiento."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request.csp_nonce = secrets.token_urlsafe(16)
+        response = self.get_response(request)
+        response.headers.setdefault('Content-Security-Policy', (
+            f"default-src 'self'; script-src 'self' 'nonce-{request.csp_nonce}'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"))
+        response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+        response.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
+        return response

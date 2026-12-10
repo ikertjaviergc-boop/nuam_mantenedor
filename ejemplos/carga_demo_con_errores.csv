@@ -1,0 +1,7 @@
+nemotecnico,ejercicio,secuencia,fecha_pago,descripcion,isfut,factor_08,factor_09,factor_10
+AESANDES,2025,10482,2025-05-02,Dividendo corregido,Sí,0.45000000,0.30000000,0.10000000
+BCI,2025,20001,25-04-2025,Suma excedida,No,0.50000000,0.50000001,0
+ZZZZ,2025,20003,,Instrumento inexistente,No,0.1,0,0
+FALABELLA,2025,10000,,Secuencia reservada,No,0.1,0,0
+BCI,2025,20004,31-02-2025,Fecha inválida,No,0.1,0,0
+BCI,2025,20005,,=HYPERLINK(),No,0.1,0,0
