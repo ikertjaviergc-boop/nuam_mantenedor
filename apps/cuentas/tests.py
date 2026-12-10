@@ -3,7 +3,9 @@
 Ejecutar:  python manage.py test
 """
 import time
+from io import StringIO
 
+from django.core.management import call_command
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -206,3 +208,60 @@ class PruebasAuditoria(BasePruebas):
         usuario = crear_usuario('cor1', Rol.CORREDOR, self.corredora)
         iniciar_sesion(self.client, usuario)
         self.assertTrue(LogAuditoria.objects.filter(accion='login_exitoso', usuario=usuario).exists())
+
+
+class PruebasAdministradorSinBloqueoDeEquipo(BasePruebas):
+    def test_la_inactividad_cierra_la_sesion_del_admin_pero_no_bloquea_el_equipo(self):
+        admin = crear_usuario('adm1', Rol.ADMIN)
+        iniciar_sesion(self.client, admin)
+        sesion = self.client.session
+        sesion['ultima_actividad'] = time.time() - 700            # más de 10 minutos
+        sesion.save()
+        r = self.client.get(reverse('inicio'))
+        self.assertRedirects(r, reverse('ingresar'))
+        self.assertFalse(Terminal.objects.get().bloqueado)
+        self.assertEqual(self.client.get(reverse('inicio')).status_code, 302)      # la sesión ya no existe
+        evento = LogAuditoria.objects.get(accion='sesion_cerrada_inactividad')
+        self.assertEqual((evento.usuario, evento.detalle_json['equipo_bloqueado']), (admin, False))
+        self.assertFalse(LogAuditoria.objects.filter(accion='terminal_bloqueado_inactividad').exists())
+        self.assertRedirects(iniciar_sesion(self.client, admin), reverse('inicio'))   # vuelve a entrar en el mismo equipo
+
+    def test_los_demas_roles_siguen_bloqueando_el_equipo_por_inactividad(self):
+        supervisor = crear_usuario('sup1', Rol.SUPERVISOR)
+        bloquear_por_inactividad(self.client, supervisor)
+        self.assertTrue(Terminal.objects.get().bloqueado)
+
+    def test_el_admin_reactiva_el_equipo_bloqueado_de_otros(self):
+        corredora = Corredor.objects.create(nombre='Corredora A', rut='76.111.111-1')
+        corredor = crear_usuario('cor1', Rol.CORREDOR, corredora)
+        admin = crear_usuario('adm1', Rol.ADMIN)
+        bloquear_por_inactividad(self.client, corredor)
+        self.assertRedirects(desbloquear(self.client, admin), reverse('ingresar'))
+        self.assertFalse(Terminal.objects.get().bloqueado)
+
+    def test_el_admin_reactiva_su_propio_equipo_tras_fallos_de_ingreso(self):
+        admin = crear_usuario('adm1', Rol.ADMIN)
+        for _ in range(3):
+            self.client.post(reverse('ingresar'), {'username': 'adm1', 'password': 'incorrecta'})
+        self.assertTrue(Terminal.objects.get().bloqueado)
+        self.assertRedirects(desbloquear(self.client, admin), reverse('ingresar'))
+        self.assertFalse(Terminal.objects.get().bloqueado)
+
+    def test_la_cuenta_del_admin_nunca_se_bloquea(self):
+        admin = crear_usuario('adm1', Rol.ADMIN)
+        for _ in range(6):
+            self.client.post(reverse('ingresar'), {'username': 'adm1', 'password': 'incorrecta'})
+        admin.refresh_from_db()
+        self.assertTrue(admin.is_active)
+        self.assertRedirects(iniciar_sesion(Client(), admin), reverse('inicio'))     # desde otro equipo entra
+
+    def test_comando_de_recuperacion_reactiva_equipos_y_deja_registro(self):
+        corredora = Corredor.objects.create(nombre='Corredora A', rut='76.111.111-1')
+        bloquear_por_inactividad(self.client, crear_usuario('cor1', Rol.CORREDOR, corredora))
+        salida = StringIO()
+        call_command('desbloquear_equipos', stdout=salida)                 # sin opciones: solo lista
+        self.assertTrue(Terminal.objects.get().bloqueado)
+        self.assertIn('inactividad', salida.getvalue().lower())
+        call_command('desbloquear_equipos', '--todos', stdout=salida)
+        self.assertFalse(Terminal.objects.get().bloqueado)
+        self.assertTrue(LogAuditoria.objects.filter(accion='terminal_desbloqueado_consola').exists())

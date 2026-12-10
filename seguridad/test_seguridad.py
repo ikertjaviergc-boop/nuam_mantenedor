@@ -93,6 +93,11 @@ class PruebasPolitica(unittest.TestCase):
         for permiso in ('comparador.ver', 'historico.ver', 'auditoria.ver', 'instrumentos.registrar'):
             self.assertFalse(politica.tiene_permiso(politica.ADMIN, permiso), permiso)
 
+    def test_el_equipo_del_admin_no_se_bloquea_por_inactividad_pero_el_de_los_demas_si(self):
+        self.assertFalse(politica.bloquea_equipo_por_inactividad(politica.ADMIN))
+        for rol in (politica.CORREDOR, politica.ANALISTA, politica.SUPERVISOR):
+            self.assertTrue(politica.bloquea_equipo_por_inactividad(rol), rol)
+
     def test_rol_desconocido_no_tiene_permisos(self):
         self.assertFalse(politica.tiene_permiso('intruso', 'usuarios.gestionar'))
 

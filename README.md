@@ -14,6 +14,7 @@ filtros, alta, edición y baja con auditoría y aislamiento por corredora).
 | Intentos fallidos | A los **3** intentos (contraseña o código de 2FA) se bloquea el **equipo**, no la cuenta |
 | Inactividad | A los **10 minutos** sin actividad se cierra la sesión y se bloquea el equipo |
 | Reactivación | Presencial: un usuario de mayor rango ingresa sus credenciales y su código de 2FA en ese equipo |
+| Administrador | Su cuenta nunca se bloquea. Por inactividad se **cierra su sesión** (sin bloquear el equipo) y debe volver a entrar con 2FA; así siempre puede reactivar equipos. Recuperación desde el servidor: `python manage.py desbloquear_equipos --todos` |
 | 2FA | TOTP (RFC 6238) obligatorio para **todos** los roles |
 | Contraseñas | PBKDF2, mínimo 12 caracteres, validadores de Django |
 | Auditoría | `LogAuditoria` de solo inserción (modelo + trigger en PostgreSQL) |

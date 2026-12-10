@@ -48,6 +48,15 @@ PERMISOS = {
 }
 
 
+# El Administrador es el rango más alto: nadie por encima puede reactivar su equipo. Para que nunca quede
+# inutilizado, su inactividad CIERRA la sesión (se exige volver a autenticarse con 2FA) en vez de bloquear el equipo.
+ROLES_SIN_BLOQUEO_POR_INACTIVIDAD = frozenset({ADMIN})
+
+
+def bloquea_equipo_por_inactividad(rol):
+    return rol not in ROLES_SIN_BLOQUEO_POR_INACTIVIDAD
+
+
 def tiene_permiso(rol, permiso):
     return permiso in PERMISOS.get(rol, frozenset())
 

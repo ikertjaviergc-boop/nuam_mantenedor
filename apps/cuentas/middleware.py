@@ -3,6 +3,7 @@ import time
 import uuid
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -67,9 +68,18 @@ class InactividadMiddleware:
             ultima = request.session.get('ultima_actividad')
             if ultima is not None and ahora - ultima > politica.INACTIVIDAD_SEGUNDOS:
                 usuario = request.user
+                segundos = int(ahora - ultima)
+                if not politica.bloquea_equipo_por_inactividad(usuario.rol):
+                    # Administrador: se cierra la sesión pero el equipo NO se bloquea (siempre puede volver a entrar).
+                    registrar(request, 'sesion_cerrada_inactividad', usuario=usuario,
+                              detalle={'segundos_inactivo': segundos, 'equipo_bloqueado': False})
+                    logout(request)
+                    messages.info(request, 'Su sesión se cerró por inactividad. Ingrese nuevamente con su '
+                                           'contraseña y su código de dos pasos.')
+                    return redirect('ingresar')
                 request.terminal.bloquear(Terminal.Motivo.INACTIVIDAD, usuario)
                 registrar(request, 'terminal_bloqueado_inactividad', usuario=usuario,
-                          detalle={'segundos_inactivo': int(ahora - ultima)})
+                          detalle={'segundos_inactivo': segundos})
                 logout(request)
                 return redirect('bloqueado')
             request.session['ultima_actividad'] = ahora
