@@ -175,5 +175,8 @@ LOGGING = {
     'disable_existing_loggers': False,
     'formatters': {'simple': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'}},
     'handlers': {'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'}},
-    'loggers': {'nuam.auditoria': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False}},
+    'loggers': {
+        'nuam.auditoria': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False},
+        'django.request': {'handlers': ['consola'], 'level': 'ERROR', 'propagate': False},
+    },
 }
