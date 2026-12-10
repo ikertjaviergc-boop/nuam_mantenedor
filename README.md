@@ -111,7 +111,7 @@ Mide solicitudes por segundo, mediana, percentil 95 y tasa de error; el criterio
 fórmula maliciosa, secuencia reservada, valor no numérico y fila duplicada), guarda el archivo en
 `ejemplos/` junto con un `*_esperados.json` y verifica que el validador detecte exactamente lo inyectado.
 
-## Pruebas
+## Prueba
 
 ```bash
 python -m unittest seguridad.test_seguridad dominio.test_dominio -v   # lógica pura (TOTP, política, factores, CSV)
