@@ -31,7 +31,10 @@ def desbloquear(client, autorizador):
 
 class BasePruebas(TestCase):
     def setUp(self):
-        self.corredora = Corredor.objects.create(nombre='Corredora A', rut='76.111.111-1')
+        self.corredora, _ = Corredor.objects.get_or_create(
+            rut='76.111.111-1',
+            defaults={'nombre': 'Corredora A'},
+        )
 
 
 class PruebasIntentosFallidos(BasePruebas):
@@ -232,8 +235,7 @@ class PruebasAdministradorSinBloqueoDeEquipo(BasePruebas):
         self.assertTrue(Terminal.objects.get().bloqueado)
 
     def test_el_admin_reactiva_el_equipo_bloqueado_de_otros(self):
-        corredora = Corredor.objects.create(nombre='Corredora A', rut='76.111.111-1')
-        corredor = crear_usuario('cor1', Rol.CORREDOR, corredora)
+        corredor = crear_usuario('cor1', Rol.CORREDOR, self.corredora)
         admin = crear_usuario('adm1', Rol.ADMIN)
         bloquear_por_inactividad(self.client, corredor)
         self.assertRedirects(desbloquear(self.client, admin), reverse('ingresar'))
@@ -256,8 +258,7 @@ class PruebasAdministradorSinBloqueoDeEquipo(BasePruebas):
         self.assertRedirects(iniciar_sesion(Client(), admin), reverse('inicio'))     # desde otro equipo entra
 
     def test_comando_de_recuperacion_reactiva_equipos_y_deja_registro(self):
-        corredora = Corredor.objects.create(nombre='Corredora A', rut='76.111.111-1')
-        bloquear_por_inactividad(self.client, crear_usuario('cor1', Rol.CORREDOR, corredora))
+        bloquear_por_inactividad(self.client, crear_usuario('cor1', Rol.CORREDOR, self.corredora))
         salida = StringIO()
         call_command('desbloquear_equipos', stdout=salida)                 # sin opciones: solo lista
         self.assertTrue(Terminal.objects.get().bloqueado)
