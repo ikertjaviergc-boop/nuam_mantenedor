@@ -11,7 +11,7 @@ try:
 except Exception as e:
     print(f"Error ejecutando migraciones al inicio: {e}")
 
-demo_password = os.environ.get('DEMO_PASSWORD', '').strip()
+demo_password = os.environ.get('password', '').strip()
 if len(demo_password) >= 12:
     try:
         call_command('crear_demo')
