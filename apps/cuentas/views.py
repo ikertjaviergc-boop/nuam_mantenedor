@@ -22,7 +22,7 @@ from apps.auditoria.servicios import registrar
 from seguridad import politica, totp
 
 from .forms import UsuarioCrearForm
-from .models import Usuario
+from .models import Terminal, Usuario
 
 VIGENCIA_PASO_CLAVE = 5 * 60  # segundos entre la contraseña y el código de 2FA
 
