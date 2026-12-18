@@ -8,6 +8,14 @@ from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+import hmac
+import json
+import os
+import uuid
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST   
 
 from apps.auditoria.models import LogAuditoria
 from apps.auditoria.servicios import registrar
@@ -275,3 +283,55 @@ def salud(request):
     except Exception:
         return JsonResponse({'estado': 'error'}, status=503)
     return JsonResponse({'estado': 'ok'})
+
+@csrf_exempt
+@require_POST
+def desbloquear_externo(request):
+    """Recuperación fuera de banda protegida por X-Unlock-Token (variable UNLOCK_TOKEN)."""
+    token_esperado = os.environ.get('UNLOCK_TOKEN', '').strip()
+    if len(token_esperado) < 16:
+        return JsonResponse(
+            {'ok': False, 'error': 'Recuperación externa no configurada.'},
+            status=503,
+        )
+
+    token_recibido = request.headers.get('X-Unlock-Token', '').strip()
+    if not token_recibido or not hmac.compare_digest(token_recibido, token_esperado):
+        registrar(
+            request,
+            'terminal_desbloqueo_externo_rechazado',
+            detalle={'motivo': 'token_invalido'},
+        )
+        return JsonResponse({'ok': False, 'error': 'No autorizado.'}, status=403)
+
+    equipo_id = ''
+    if request.body:
+        try:
+            datos = json.loads(request.body.decode('utf-8'))
+            equipo_id = str(datos.get('equipo', '')).strip()
+        except (ValueError, UnicodeDecodeError):
+            equipo_id = ''
+
+    qs = Terminal.objects.filter(bloqueado=True).select_related('usuario_bloqueado')
+    if equipo_id:
+        try:
+            identificador = uuid.UUID(equipo_id)
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'ID de equipo inválido.'}, status=400)
+        bloqueados = list(qs.filter(id=identificador))
+    else:
+        bloqueados = list(qs)
+
+    for terminal in bloqueados:
+        detalle = {
+            'motivo_bloqueo': terminal.motivo,
+            'usuario_bloqueado': terminal.usuario_bloqueado.get_username() if terminal.usuario_bloqueado else None,
+        }
+        terminal.desbloquear(None)
+        registrar(
+            request,
+            'terminal_desbloqueado_externo',
+            detalle=detalle,
+        )
+
+    return JsonResponse({'ok': True, 'reactivados': len(bloqueados)})

@@ -24,7 +24,7 @@ class TerminalMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path == '/salud/':                      # el chequeo de salud no crea equipos
+        if request.path in ('/salud/', '/ops/desbloquear/'):   # no crean equipos ni bloquean recuperación
             return self.get_response(request)
         terminal, es_nuevo = self._obtener(request)
         request.terminal = terminal

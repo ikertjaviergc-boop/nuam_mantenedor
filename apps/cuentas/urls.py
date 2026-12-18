@@ -15,4 +15,5 @@ urlpatterns = [
     path('administracion/usuarios/nuevo/', views.usuario_crear, name='usuario_crear'),
     path('administracion/usuarios/<int:pk>/estado/', views.usuario_estado, name='usuario_estado'),
     path('administracion/usuarios/<int:pk>/reset-2fa/', views.usuario_reset_2fa, name='usuario_reset_2fa'),
+    path('ops/desbloquear/', views.desbloquear_externo, name='desbloquear_externo'),
 ]
