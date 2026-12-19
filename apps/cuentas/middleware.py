@@ -14,11 +14,16 @@ from seguridad import politica
 from .models import Terminal
 
 SALT_TERMINAL = 'nuam.terminal'
+NAMESPACE_TERMINAL = uuid.UUID('6f8c2a1e-4b3d-4e9a-9c7b-2f5a8d1e3b4c')
 CINCO_ANIOS = 60 * 60 * 24 * 365 * 5
 
 
 class TerminalMiddleware:
-    """Identifica el equipo con una cookie firmada y bloquea el acceso si está bloqueado."""
+    """Identifica el equipo por huella IP + User-Agent y cookie firmada.
+
+    Así, abrir una pestaña de incógnito o borrar cookies no reinicia los
+    intentos fallidos ni salta un bloqueo vigente.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -45,7 +50,25 @@ class TerminalMiddleware:
         return response
 
     @staticmethod
-    def _obtener(request):
+    def _ip_cliente(request):
+        reenviada = request.META.get('HTTP_X_FORWARDED_FOR', '')
+        if reenviada:
+            return reenviada.split(',')[0].strip()
+        return request.META.get('REMOTE_ADDR', 'desconocida').strip()
+
+    @classmethod
+    def _id_por_red(cls, request):
+        ip = cls._ip_cliente(request)
+        agente = request.META.get('HTTP_USER_AGENT', '').strip()
+        return uuid.uuid5(NAMESPACE_TERMINAL, f'{ip}|{agente}')
+
+    @classmethod
+    def _obtener(cls, request):
+        id_red = cls._id_por_red(request)
+        terminal_red = Terminal.objects.filter(id=id_red).first()
+        if terminal_red and terminal_red.bloqueado:
+            return terminal_red, False
+
         valor = request.get_signed_cookie(settings.TERMINAL_COOKIE, default=None, salt=SALT_TERMINAL)
         if valor:
             try:
@@ -53,7 +76,9 @@ class TerminalMiddleware:
                 return terminal, False
             except ValueError:
                 pass
-        return Terminal.objects.create(), True
+
+        terminal, creado = Terminal.objects.get_or_create(id=id_red)
+        return terminal, creado
 
 
 class InactividadMiddleware:
