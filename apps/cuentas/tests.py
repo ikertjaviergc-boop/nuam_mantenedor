@@ -52,7 +52,7 @@ class PruebasIntentosFallidos(BasePruebas):
         r = self.client.post(reverse('ingresar'), {'username': 'cor1', 'password': CLAVE})
         self.assertRedirects(r, reverse('bloqueado'))
         # Desde otro equipo la misma cuenta ingresa sin problemas
-        otro_equipo = Client()
+        otro_equipo = Client(REMOTE_ADDR='10.0.0.2', HTTP_USER_AGENT='OtroEquipo/1.0')
         self.assertRedirects(iniciar_sesion(otro_equipo, usuario), reverse('inicio'))
 
     def test_dos_intentos_no_bloquean(self):
@@ -255,7 +255,7 @@ class PruebasAdministradorSinBloqueoDeEquipo(BasePruebas):
             self.client.post(reverse('ingresar'), {'username': 'adm1', 'password': 'incorrecta'})
         admin.refresh_from_db()
         self.assertTrue(admin.is_active)
-        self.assertRedirects(iniciar_sesion(Client(), admin), reverse('inicio'))     # desde otro equipo entra
+        self.assertRedirects(iniciar_sesion(Client(REMOTE_ADDR='10.0.0.2', HTTP_USER_AGENT='OtroEquipo/1.0'), admin), reverse('inicio'))     # desde otro equipo entra
 
     def test_comando_de_recuperacion_reactiva_equipos_y_deja_registro(self):
         bloquear_por_inactividad(self.client, crear_usuario('cor1', Rol.CORREDOR, self.corredora))
