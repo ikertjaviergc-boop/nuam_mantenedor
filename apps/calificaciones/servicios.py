@@ -43,6 +43,12 @@ def puede_editar(usuario, calificacion):
         return False
     return origen == C.Origen.BOLSA or calificacion.corredor_id == corredor.pk
 
+def puede_eliminar(usuario, calificacion):
+    """Solo el Analista Nuam / Bolsa puede eliminar registros de origen Bolsa."""
+    return (
+        usuario.tiene_permiso('calificaciones.eliminar_bolsa')
+        and calificacion.origen == C.Origen.BOLSA
+    )
 
 def instantanea(calificacion):
     """Foto de una calificación para el registro de auditoría (solo factores distintos de cero)."""

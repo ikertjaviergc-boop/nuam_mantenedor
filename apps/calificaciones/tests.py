@@ -162,16 +162,21 @@ class PruebasReglasDeNegocio(BaseCalificaciones):
         self.assertRedirects(r, reverse('calificaciones_lista'))
 
     def test_editar_y_eliminar(self):
-        cliente = self.sesion(self.cor_a)
-        r = cliente.post(reverse('calificaciones_editar', args=[self.de_a.pk]),
-                         datos_formulario(self.aes, secuencia=10482, factor_08='0.55000000'))
-        self.assertRedirects(r, reverse('calificaciones_lista'))
-        self.de_a.refresh_from_db()
-        self.assertEqual(self.de_a.factor_08, Decimal('0.55000000'))
-        r = cliente.post(reverse('calificaciones_eliminar', args=[self.de_a.pk]))
-        self.assertRedirects(r, reverse('calificaciones_lista'))
-        self.assertFalse(C.objects.filter(pk=self.de_a.pk).exists())
-
+            cliente_cor = self.sesion(self.cor_a)
+            r = cliente_cor.post(reverse('calificaciones_editar', args=[self.de_a.pk]),
+                                datos_formulario(self.aes, secuencia=10482, factor_08='0.55000000'))
+            self.assertRedirects(r, reverse('calificaciones_lista'))
+            self.de_a.refresh_from_db()
+            self.assertEqual(self.de_a.factor_08, Decimal('0.55000000'))
+            # El corredor no puede eliminar ni siquiera sus propios registros
+            r = cliente_cor.post(reverse('calificaciones_eliminar', args=[self.de_a.pk]))
+            self.assertEqual(r.status_code, 403)
+            self.assertTrue(C.objects.filter(pk=self.de_a.pk).exists())
+            # El analista sí puede eliminar registros de Bolsa
+            cliente_ana = self.sesion(self.analista)
+            r = cliente_ana.post(reverse('calificaciones_eliminar', args=[self.bolsa_bci.pk]))
+            self.assertRedirects(r, reverse('calificaciones_lista'))
+            self.assertFalse(C.objects.filter(pk=self.bolsa_bci.pk).exists())
 
 class PruebasFiltrosYAuditoria(BaseCalificaciones):
     def test_filtros_por_instrumento_origen_y_ejercicio(self):
@@ -193,6 +198,11 @@ class PruebasFiltrosYAuditoria(BaseCalificaciones):
                      datos_formulario(self.aes, secuencia=10482, factor_08='0.55000000'))
         registro = LogAuditoria.objects.get(accion='calificacion_editada')
         self.assertEqual(registro.categoria, 'datos')
+        self.assertEqual(registro.usuario, self.cor_a)
+        self.assertEqual(registro.detalle_json['antes']['factores']['8'], '0.42150000')
+        self.assertEqual(registro.detalle_json['despues']['factores']['8'], '0.55000000')
+        self.sesion(self.analista).post(reverse('calificaciones_eliminar', args=[self.bolsa_bci.pk]))
+        self.assertTrue(LogAuditoria.objects.filter(accion='calificacion_eliminada').exists())
         self.assertEqual(registro.usuario, self.cor_a)
         self.assertEqual(registro.detalle_json['antes']['factores']['8'], '0.42150000')
         self.assertEqual(registro.detalle_json['despues']['factores']['8'], '0.55000000')

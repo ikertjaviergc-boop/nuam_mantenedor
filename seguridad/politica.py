@@ -32,8 +32,9 @@ PERMISOS = {
         'cargas.subir_propias', 'historico.ver_propio',
         'comparador.ver', 'instrumentos.registrar',
     }),
-    ANALISTA: frozenset({
+ANALISTA: frozenset({
         'calificaciones.ver_bolsa', 'calificaciones.editar_bolsa',
+        'calificaciones.eliminar_bolsa',
         'cargas.subir_bolsa', 'comparador.ver', 'historico.ver_bolsa',
         'instrumentos.registrar', 'instrumentos.gestionar',
     }),

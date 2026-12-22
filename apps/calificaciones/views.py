@@ -12,7 +12,7 @@ from dominio import factores as fx
 from .forms import CalificacionForm
 from .models import CalificacionTributaria as C
 from .models import Instrumento
-from .servicios import ambito_edicion, calificaciones_visibles, instantanea, puede_editar
+from .servicios import ambito_edicion, calificaciones_visibles, instantanea, puede_editar, puede_eliminar
 
 PERMISOS_VER = ('calificaciones.ver_propias', 'calificaciones.ver_bolsa', 'calificaciones.ver_todas')
 
@@ -49,8 +49,9 @@ def lista(request):
     pagina = Paginator(consulta.order_by('-ejercicio', 'instrumento__nemotecnico', 'secuencia'), 25).get_page(
         request.GET.get('page'))
     for fila in pagina:
-        fila.editable = puede_editar(request.user, fila)
-
+            fila.editable = puede_editar(request.user, fila)
+            fila.eliminable = puede_eliminar(request.user, fila)
+            
     sin_pagina = request.GET.copy()
     sin_pagina.pop('page', None)
     return render(request, 'calificaciones/lista.html', {
@@ -109,9 +110,9 @@ def editar(request, pk):
 
 @login_required
 def eliminar(request, pk):
-    calificacion, error = _obtener_editable(request, pk)
-    if error:
-        return error
+    calificacion = get_object_or_404(calificaciones_visibles(request.user), pk=pk)
+    if not puede_eliminar(request.user, calificacion):
+        return _denegar(request, f'sin permiso para eliminar calificación {pk}')
     if request.method == 'POST':
         with transaction.atomic():
             antes = instantanea(calificacion)

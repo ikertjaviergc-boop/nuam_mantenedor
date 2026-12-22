@@ -39,7 +39,7 @@
         <td>{{ c.fecha_actualizacion|date:"d-m-Y H:i" }}</td>
         <td style="text-align:right">{{ c.factor_08 }}</td>
         <td style="text-align:right">{{ c.suma_8_19 }}</td>
-        <td style="white-space:nowrap">{% if c.editable %}<a href="{% url 'calificaciones_editar' c.pk %}">Editar</a> · <a href="{% url 'calificaciones_eliminar' c.pk %}">Eliminar</a>{% else %}<span class="suave">Solo lectura</span>{% endif %}</td>
+        <td style="white-space:nowrap">{% if c.editable %}<a href="{% url 'calificaciones_editar' c.pk %}">Editar</a>{% if c.eliminable %} · <a href="{% url 'calificaciones_eliminar' c.pk %}">Eliminar</a>{% endif %}{% else %}<span class="suave">Solo lectura</span>{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="12" class="suave">No hay calificaciones para los filtros elegidos.</td></tr>
