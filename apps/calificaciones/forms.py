@@ -25,7 +25,10 @@ def existe_duplicada(origen, corredor, instrumento, ejercicio, secuencia, exclui
 
 
 MENSAJE_DUPLICADA = 'Ya existe una calificación con el mismo instrumento, ejercicio y secuencia.'
-CAMPOS_BASE = ('instrumento', 'ejercicio', 'fecha_pago', 'descripcion', 'secuencia', 'isfut')
+CAMPOS_BASE = (
+    'instrumento', 'ejercicio', 'fecha_pago', 'descripcion', 'secuencia', 'isfut',
+    'numero_dividendo', 'valor_historico', 'factor_actualizacion',
+)
 
 
 class CalificacionForm(forms.ModelForm):
@@ -37,6 +40,8 @@ class CalificacionForm(forms.ModelForm):
     def __init__(self, *args, ambito, **kwargs):
         super().__init__(*args, **kwargs)
         self.origen, self.corredor = ambito
+        for opcional in ('numero_dividendo', 'valor_historico', 'factor_actualizacion'):
+            self.fields[opcional].required = False
         for n in fx.NUMEROS:
             self.fields[fx.nombre_columna(n)].required = False          # vacío = 0
         self.campos_base = [self[n] for n in CAMPOS_BASE]
@@ -82,6 +87,12 @@ class CalificacionPorMontosForm(forms.Form):
     descripcion = forms.CharField(label='Descripción', max_length=200)
     secuencia = forms.IntegerField(min_value=1, max_value=2_147_483_647)
     isfut = forms.BooleanField(label='ISFUT', required=False)
+    numero_dividendo = forms.IntegerField(label='Número de dividendo', required=False, min_value=0)
+    valor_historico = forms.DecimalField(label='Valor histórico', required=False, min_value=Decimal('0'),
+                                         max_digits=18, decimal_places=4)
+    factor_actualizacion = forms.DecimalField(label='Factor de actualización', required=False,
+                                              min_value=Decimal('0'), max_digits=12, decimal_places=fx.DECIMALES,
+                                              initial=Decimal('0'))
     monto_dividendo = forms.DecimalField(label='Monto del dividendo', min_value=Decimal('0.00000001'),
                                          max_digits=24, decimal_places=8)
 
@@ -122,7 +133,7 @@ class CalificacionPorMontosForm(forms.Form):
 class InstrumentoForm(forms.ModelForm):
     class Meta:
         model = Instrumento
-        fields = ['nemotecnico', 'nombre', 'mercado', 'inscrito']
+        fields = ['nemotecnico', 'nombre', 'mercado', 'tipo_sociedad', 'inscrito']
         labels = {'nemotecnico': 'Nemotécnico', 'inscrito': 'Inscrito en Nuam'}
 
     def __init__(self, *args, puede_inscribir, **kwargs):

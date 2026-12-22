@@ -18,6 +18,11 @@ class Instrumento(models.Model):
     nombre = models.CharField(max_length=150, blank=True)
     mercado = models.CharField(max_length=20, choices=Mercado.choices)
     inscrito = models.BooleanField(default=True)
+    class TipoSociedad(models.TextChoices):
+        ABIERTA = 'A', 'Abierta'
+        CERRADA = 'C', 'Cerrada'
+
+    tipo_sociedad = models.CharField('tipo de sociedad', max_length=1, choices=TipoSociedad.choices, blank=True)
 
     class Meta:
         ordering = ['nemotecnico']
@@ -104,6 +109,10 @@ class CalificacionTributaria(models.Model):
     descripcion = models.CharField('descripción', max_length=200)
     secuencia = models.PositiveIntegerField()
     isfut = models.BooleanField('ISFUT', default=False)
+    numero_dividendo = models.PositiveIntegerField('número de dividendo', null=True, blank=True)
+    valor_historico = models.DecimalField('valor histórico', max_digits=18, decimal_places=4, null=True, blank=True)
+    factor_actualizacion = models.DecimalField(
+        'factor de actualización', max_digits=12, decimal_places=fx.DECIMALES, default=Decimal('0'))
     origen = models.CharField(max_length=10, choices=Origen.choices)
     fuente = models.CharField(max_length=15, choices=Fuente.choices, default=Fuente.MANUAL)
     documento = models.ForeignKey(DocumentoCarga, null=True, blank=True, on_delete=models.PROTECT,
