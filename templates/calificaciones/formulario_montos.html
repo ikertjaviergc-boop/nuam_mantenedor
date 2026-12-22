@@ -4,7 +4,7 @@
 <section class="tarjeta">
   <h1>Nueva calificación por montos</h1>
   <p class="suave">Ingrese los montos y el sistema calcula cada factor como <b>monto ÷ monto del dividendo</b>, truncado a 8 decimales. La suma de los factores 8 al 19 no puede superar 1.</p>
-  <form method="post">{% csrf_token %}
+  <form method="post" id="form-montos">{% csrf_token %}
     {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors }}</p>{% endif %}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
       {% for campo in form.campos_base %}
@@ -22,7 +22,63 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px">
       {% for campo in form.grupo_otros %}<div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>{% endfor %}
     </div>
-    <button class="btn">Calcular y guardar</button> <a href="{% url 'calificaciones_lista' %}" style="margin-left:12px">Cancelar</a>
+
+    <div id="preview-factores" style="display:none;margin-top:20px;padding:14px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc"></div>
+
+    <div style="margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" id="btn-calcular" class="btn sec">Calcular factores</button>
+      <button type="submit" class="btn">Grabar calificación</button>
+      <a href="{% url 'calificaciones_lista' %}" style="margin-left:6px">Cancelar</a>
+    </div>
   </form>
 </section>
+
+<script nonce="{{ request.csp_nonce }}">
+(function () {
+  const btn = document.getElementById('btn-calcular');
+  const box = document.getElementById('preview-factores');
+  const form = document.getElementById('form-montos');
+
+  function trunc8(n) {
+    return (Math.floor(n * 1e8 + 1e-12) / 1e8).toFixed(8);
+  }
+
+  btn.addEventListener('click', function () {
+    const divInput = form.querySelector('[name="monto_dividendo"]');
+    const dividendo = parseFloat((divInput?.value || '').replace(',', '.'));
+    if (!dividendo || dividendo <= 0) {
+      box.style.display = 'block';
+      box.innerHTML = '<p class="error" style="margin:0">Ingrese un monto del dividendo mayor que cero para calcular.</p>';
+      return;
+    }
+
+    let suma819 = 0;
+    const filas = [];
+    for (let n = 8; n <= 37; n++) {
+      const col = 'monto_' + String(n).padStart(2, '0');
+      const el = form.querySelector('[name="' + col + '"]');
+      const monto = parseFloat((el?.value || '0').replace(',', '.')) || 0;
+      const factor = monto / dividendo;
+      const fStr = trunc8(factor);
+      if (n <= 19) suma819 += parseFloat(fStr);
+      if (monto > 0) {
+        filas.push('<tr><td>Factor ' + n + '</td><td style="text-align:right">' + monto + '</td><td style="text-align:right"><b>' + fStr + '</b></td></tr>');
+      }
+    }
+
+    const ok = suma819 <= 1.0 + 1e-12;
+    const color = ok ? '#15803d' : '#b91c1c';
+    const estado = ok ? 'Válido (≤ 1)' : 'EXCEDE 1 — ajuste los montos antes de grabar';
+    let html = '<h3 style="margin:0 0 8px;font-size:15px">Vista previa de factores calculados (truncado a 8 decimales)</h3>';
+    if (filas.length) {
+      html += '<table style="width:100%;max-width:460px;margin-bottom:8px"><thead><tr><th>Factor</th><th style="text-align:right">Monto</th><th style="text-align:right">Factor</th></tr></thead><tbody>' + filas.join('') + '</tbody></table>';
+    } else {
+      html += '<p class="suave" style="margin:0 0 8px">Todos los montos están en 0.</p>';
+    }
+    html += '<p style="margin:0;color:' + color + '"><b>Suma factores 8–19: ' + suma819.toFixed(8) + ' — ' + estado + '</b></p>';
+    box.style.display = 'block';
+    box.innerHTML = html;
+  });
+})();
+</script>
 {% endblock %}
