@@ -6,6 +6,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.http import HttpResponse
 
 from apps.auditoria.models import LogAuditoria
 from apps.auditoria.servicios import registrar
@@ -125,3 +126,29 @@ def cargas_confirmar(request, pk):
             'ids_actualizadas': ids_actualizadas[:500]})
     messages.success(request, f'Carga aplicada: {creadas} creadas y {len(ids_actualizadas)} actualizadas.')
     return redirect('cargas_detalle', pk=pk)
+@login_required
+def cargas_plantilla(request, modo):
+    """Descarga un CSV de ejemplo (UTF-8 con BOM) listo para llenar en Excel."""
+    if _ambito_carga(request.user) is None:
+        return _denegar(request, 'sin permiso para descargar plantillas')
+    if modo not in DocumentoCarga.Modo.values:
+        messages.error(request, 'Tipo de plantilla inválido.')
+        return redirect('cargas_lista')
+
+    if modo == DocumentoCarga.Modo.FACTORES:
+        columnas = ['nemotecnico', 'ejercicio', 'secuencia', 'fecha_pago', 'descripcion', 'isfut']
+        columnas += [f'factor_{n:02d}' for n in range(8, 38)]
+        ejemplo = ['AESANDES', '2025', '20001', '2025-05-02', 'Dividendo ejemplo (factores)', 'Sí']
+        ejemplo += ['0.45000000', '0.30000000', '0.10000000'] + ['0'] * 27
+        nombre = 'plantilla_carga_factores.csv'
+    else:
+        columnas = ['nemotecnico', 'ejercicio', 'secuencia', 'fecha_pago', 'descripcion', 'isfut', 'monto_dividendo']
+        columnas += [f'monto_{n:02d}' for n in range(8, 38)]
+        ejemplo = ['AESANDES', '2025', '30001', '2025-05-02', 'Dividendo ejemplo (montos)', 'Sí', '1000']
+        ejemplo += ['450', '300', '100'] + ['0'] * 27
+        nombre = 'plantilla_carga_montos.csv'
+
+    contenido = '\ufeff' + ','.join(columnas) + '\n' + ','.join(ejemplo) + '\n'
+    respuesta = HttpResponse(contenido, content_type='text/csv; charset=utf-8')
+    respuesta['Content-Disposition'] = f'attachment; filename="{nombre}"'
+    return respuesta

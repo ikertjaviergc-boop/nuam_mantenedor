@@ -12,6 +12,10 @@
     <label for="archivo">Archivo CSV</label>
     <input id="archivo" name="archivo" type="file" accept=".csv,text/csv" required>
     <button class="btn">Subir y previsualizar</button>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn sec" style="text-decoration:none" href="{% url 'cargas_plantilla' 'factores' %}">Descargar plantilla Factores (.csv)</a>
+      <a class="btn sec" style="text-decoration:none" href="{% url 'cargas_plantilla' 'montos' %}">Descargar plantilla Montos (.csv)</a>
+    </div>
   </form>
   <details style="margin-top:16px"><summary>Formato del archivo</summary>
     <p class="suave">Obligatorias: <code>nemotecnico</code>, <code>ejercicio</code>, <code>secuencia</code>. Opcionales: <code>fecha_pago</code> (AAAA-MM-DD o DD-MM-AAAA), <code>descripcion</code>, <code>isfut</code> (Sí/No).<br>
